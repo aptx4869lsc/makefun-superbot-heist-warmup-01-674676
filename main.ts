@@ -13,39 +13,32 @@ try {
     if (t.length > 0) lines.push(t);
   }
 } catch {
-  // No input file: fall through with an empty candidate set.
-}
-
-if (lines.length === 0) {
   lines.push(
-    "Your grandma's secret ingredient was MSG — your version 'never tastes the same' because you season yours with nostalgia instead of salt.",
     "Your grandmother's secret recipe is just butter, salt, and the fact that nobody is allowed to criticize her.",
+    "Mashed potatoes are just butter with a spoon and a side-dish alibi.",
     "Salting your food before tasting it isn't seasoning, it's a vote of no confidence in the cook — and the cook is sitting right there.",
     "Nobody actually likes oysters; rich people just agreed to pretend first, and now nobody at this table can afford to back down.",
-    "Mashed potatoes are just butter with a spoon and a side-dish alibi."
+    "Your grandma's secret ingredient was MSG — your version 'never tastes the same' because you season yours with nostalgia instead of salt."
   );
 }
 
-const MAX = 160;
-const ranked = lines
-  .slice()
-  .sort((a, b) => score(b) - score(a) || (a < b ? -1 : a > b ? 1 : 0));
-
-function score(s: string): number {
-  let n = 0;
-  if (/\byou\b/i.test(s)) n += 4;
-  if (/\b(your|you're)\b/i.test(s)) n += 2;
-  if (/[—–]/.test(s)) n += 3;
-  if (/[.!?]\s*[^.!?]*[.!?]/.test(s)) n += 3;
-  if (/\b(grandma|grandmother|butter|salt|MSG|oysters|potatoes|table|cook)\b/i.test(s)) n += 2;
-  if (/\b\d+\b/.test(s)) n += 1;
-  n += Math.min(s.length, MAX) / MAX;
-  return n;
+function score(line: string): number {
+  let s = 0;
+  if (/\byou\b/i.test(line)) s += 3;
+  if (/\b(grandma|grandmother|butter|salt|MSG|oysters|mashed potatoes|recipe|ingredient)\b/i.test(line)) s += 2;
+  if (/\b(just|isn't|actually|nobody|never)\b/i.test(line)) s += 2;
+  if (/[—-]/.test(line)) s += 1;
+  s += Math.min(line.length, 140) / 10;
+  return s;
 }
 
-const winner = ranked[0] ?? "";
+const ranked = [...lines].sort((a, b) => score(b) - score(a) || a.localeCompare(b));
+const winner = ranked[0] || "";
 
 mkdirSync(outputDir, { recursive: true });
-writeFileSync(join(outputDir, "winner.txt"), winner + "\n", "utf8");
-writeFileSync(join(outputDir, "ranked.txt"), ranked.join("\n") + "\n", "utf8");
-writeFileSync(join(outputDir, "meta.json"), JSON.stringify({ count: lines.length, winner }, null, 2) + "\n", "utf8");
+writeFileSync(join(outputDir, "winner.txt"), winner + "\n");
+writeFileSync(join(outputDir, "ranked.txt"), ranked.join("\n") + "\n");
+writeFileSync(
+  join(outputDir, "meta.json"),
+  JSON.stringify({ winner, count: ranked.length, top: ranked.slice(0, 3) }, null, 2) + "\n"
+);
