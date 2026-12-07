@@ -15,20 +15,29 @@ function readLines(): string[] {
 
 function score(line: string): number {
   let s = 0;
-  s += line.length >= 80 ? 3 : line.length >= 50 ? 2 : line.length >= 25 ? 1 : 0;
   if (/\b(you|your|yours)\b/i.test(line)) s += 3;
-  if (/\b(grandma|grandmother|butter|salt|MSG|oysters|mashed)\b/i.test(line)) s += 2;
-  if (/[—-]/.test(line)) s += 2;
-  const words = line.split(/\s+/);
-  if (words.length >= 12 && words.length <= 30) s += 2;
+  if (/\b(MSG|butter|salt|oyster|mashed|grandma|grandmother|table|spoon|recipe)\b/i.test(line)) s += 2;
+  if (/\d/.test(line)) s += 1;
+  if (/—|–/.test(line)) s += 1;
+  if (line.length >= 90) s += 2;
+  else if (line.length >= 60) s += 1;
   return s;
 }
 
 const lines = readLines();
-const ranked = [...lines].sort((a, b) => score(b) - score(a) || a.localeCompare(b));
-const winner = ranked[0] ?? "";
+const ranked = lines
+  .map((l, i) => ({ l, i, s: score(l) }))
+  .sort((a, b) => b.s - a.s || a.i - b.i);
 
 mkdirSync(outputDir, { recursive: true });
-writeFileSync(join(outputDir, "winner.txt"), winner + "\n");
-writeFileSync(join(outputDir, "ranked.txt"), ranked.join("\n") + "\n");
-writeFileSync(join(outputDir, "meta.json"), JSON.stringify({ count: lines.length, winner }, null, 2) + "\n");
+writeFileSync(join(outputDir, "winner.txt"), ranked[0] ? ranked[0].l : "", "utf8");
+writeFileSync(
+  join(outputDir, "ranked.txt"),
+  ranked.map((r) => r.l).join("\n") + (ranked.length ? "\n" : ""),
+  "utf8"
+);
+writeFileSync(
+  join(outputDir, "meta.json"),
+  JSON.stringify({ count: lines.length, winner: ranked[0] ? ranked[0].l : "" }, null, 2) + "\n",
+  "utf8"
+);
