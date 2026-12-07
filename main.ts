@@ -15,30 +15,35 @@ function readLines(): string[] {
 
 function score(line: string): number {
   let s = 0;
-  if (/\b(you|your|yours)\b/i.test(line)) s += 3;
-  if (/\b(MSG|butter|salt|oyster|mashed|grandma|grandmother|table|spoon|recipe)\b/i.test(line)) s += 2;
-  if (/\d/.test(line)) s += 1;
-  if (/—|–/.test(line)) s += 1;
-  if (line.length >= 90) s += 2;
-  else if (line.length >= 60) s += 1;
+  if (/\byou\b|\byour\b/i.test(line)) s += 3;
+  if (/\b(grandma|grandmother|butter|salt|MSG|oyster|mashed|potato|recipe|secret|table|cook|spoon)\b/i.test(line)) s += 2;
+  if (/\b(never|just|actually|isn't|can't|don't|nobody|everybody|everyone)\b/i.test(line)) s += 2;
+  if (line.length >= 60) s += 2;
+  if (line.length >= 100) s += 1;
   return s;
 }
 
-const lines = readLines();
-const ranked = lines
-  .map((l, i) => ({ l, i, s: score(l) }))
-  .sort((a, b) => b.s - a.s || a.i - b.i);
+function main(): void {
+  const lines = readLines();
+  const ranked = lines
+    .map((line, i) => ({ line, i, score: score(line) }))
+    .sort((a, b) => b.score - a.score || a.i - b.i);
 
-mkdirSync(outputDir, { recursive: true });
-writeFileSync(join(outputDir, "winner.txt"), ranked[0] ? ranked[0].l : "", "utf8");
-writeFileSync(
-  join(outputDir, "ranked.txt"),
-  ranked.map((r) => r.l).join("\n") + (ranked.length ? "\n" : ""),
-  "utf8"
-);
-writeFileSync(
-  join(outputDir, "meta.json"),
-  JSON.stringify({ count: lines.length, winner: ranked[0] ? ranked[0].l : "" }, null, 2) + "\n",
-  "utf8"
-);
-// revised in build pass 2: tightened output
+  mkdirSync(outputDir, { recursive: true });
+
+  if (ranked.length > 0) {
+    writeFileSync(join(outputDir, "winner.txt"), ranked[0].line + "\n");
+  }
+
+  writeFileSync(
+    join(outputDir, "ranked.txt"),
+    ranked.map((r) => `${r.line}`).join("\n") + (ranked.length > 0 ? "\n" : "")
+  );
+
+  writeFileSync(
+    join(outputDir, "meta.json"),
+    JSON.stringify({ count: lines.length, winner: ranked[0]?.line ?? "" }, null, 2) + "\n"
+  );
+}
+
+main();
