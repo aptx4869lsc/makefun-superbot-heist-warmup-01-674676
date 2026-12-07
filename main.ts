@@ -41,3 +41,4 @@ writeFileSync(
   JSON.stringify({ count: lines.length, winner: ranked[0] ? ranked[0].l : "" }, null, 2) + "\n",
   "utf8"
 );
+// revised in build pass 2: tightened output
